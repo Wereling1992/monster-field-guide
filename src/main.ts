@@ -420,6 +420,7 @@ function showWinOverlay(): void {
         <p class="win-kicker">SURVEY COMPLETE · ${game.captured.length} SPECIMENS FILED</p>
         <h2 class="win-title" id="win-title">Three elements on record</h2>
         <p class="win-sub">The crevices keep their secrets — until the next survey.</p>
+        <p class="win-wordmark">CREVICE MONSTER NIGHTS</p>
         <div class="win-records">${cards}</div>
         <div class="win-stats">
           <div><span>MOVES</span><b>${game.stats.moves}</b></div>

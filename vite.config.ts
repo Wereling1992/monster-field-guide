@@ -3,9 +3,9 @@ import { defineConfig } from "vitest/config";
 
 const pkg = JSON.parse(readFileSync(new URL("./package.json", import.meta.url), "utf8")) as { version: string };
 
-// GitHub Pages project site lives at https://<owner>.github.io/monster-field-guide/
+// GitHub Pages project site lives at https://<owner>.github.io/crevice-monster-nights/
 export default defineConfig({
-  base: "/monster-field-guide/",
+  base: "/crevice-monster-nights/",
   define: {
     __APP_VERSION__: JSON.stringify(pkg.version),
   },

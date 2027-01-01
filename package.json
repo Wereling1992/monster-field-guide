@@ -1,8 +1,8 @@
 {
-  "name": "nightpocket",
-  "version": "0.1.1",
+  "name": "crevice-monster-nights",
+  "version": "0.1.2",
   "private": true,
-  "description": "Nightpocket — a mobile-first dice-driven urban crevice field survey. A hard-coded rules engine with Pollinations painting only the skins.",
+  "description": "Crevice Monster Nights — a mobile-first dice-driven urban crevice field survey. A hard-coded rules engine with Pollinations painting only the skins.",
   "type": "module",
   "scripts": {
     "dev": "vite",

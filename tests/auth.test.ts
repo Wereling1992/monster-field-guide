@@ -107,7 +107,7 @@ describe("localStorage holds image cache only", () => {
     expect(gen).not.toMatch(/localStorage\.(?:clear|removeItem|key)\s*\(/);
     // No JSON serialisation is involved in cache writes.
     expect(gen).not.toMatch(/localStorage\.setItem\([^)]*JSON\.stringify/);
-    expect(IMAGE_CACHE_PREFIX).toBe("nightpocket.img.v1.");
+    expect(IMAGE_CACHE_PREFIX).toBe("crevice-monster-nights.img.v1.");
     expect(gen).toContain("IMAGE_CACHE_PREFIX");
   });
 
@@ -325,7 +325,7 @@ describe("shipping contract (English-only, offline-first, deployable)", () => {
   it("has the required six-section README, MIT license, OG image, and Pages workflow", () => {
     const readme = read("README.md");
     for (let n = 1; n <= 6; n++) expect(readme, `section ${n}`).toMatch(new RegExp(`^## ${n}\\. `, "m"));
-    expect(readme).toMatch(/Nightpocket/);
+    expect(readme).toMatch(/Crevice Monster Nights/);
     expect(readme).toMatch(/MIT/);
     expect(readme).toMatch(/Pollen/i);
     expect(readme).toMatch(/sessionStorage/);
@@ -354,7 +354,7 @@ describe("shipping contract (English-only, offline-first, deployable)", () => {
     expect(workflow).toContain("npm run build");
     expect(workflow).toContain("pages: write");
     expect(workflow).toContain("id-token: write");
-    expect(read("vite.config.ts")).toContain('base: "/monster-field-guide/"');
+    expect(read("vite.config.ts")).toContain('base: "/crevice-monster-nights/"');
   });
 
   it("has a favicon and does not reference the legacy anonymous image endpoint", () => {

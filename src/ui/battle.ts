@@ -300,7 +300,7 @@ export class BattleView {
     el.hidden = false;
     el.className = `stamp ${success ? "stamp--captured" : "stamp--escaped"}`;
     el.innerHTML = success
-      ? `<span class="stamp-inner"><b>CAPTURED</b><small>NIGHTPOCKET · FILED</small></span>`
+      ? `<span class="stamp-inner"><b>CAPTURED</b><small>CREVICE MONSTER NIGHTS · FILED</small></span>`
       : `<span class="stamp-inner"><b>ESCAPED</b><small>NO SECOND ROLL</small></span>`;
     if (!prefersReducedMotion() && typeof el.animate === "function") {
       el.animate(

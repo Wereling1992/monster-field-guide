@@ -446,16 +446,16 @@ describe("content-type guard, size limits and timeout", () => {
 describe("image cache: localStorage holds image bytes only", () => {
   const DATA_URL = "data:image/png;base64,iVBORw0KGgo=";
 
-  it("uses the versioned nightpocket.img key prefix", () => {
-    expect(IMAGE_CACHE_PREFIX).toBe("nightpocket.img.v1.");
-    expect(imageCacheKey("fog-cap")).toBe("nightpocket.img.v1.fog-cap");
+  it("uses the versioned crevice-monster-nights.img key prefix", () => {
+    expect(IMAGE_CACHE_PREFIX).toBe("crevice-monster-nights.img.v1.");
+    expect(imageCacheKey("fog-cap")).toBe("crevice-monster-nights.img.v1.fog-cap");
   });
 
   it("writes a valid image data URL and reads it back", () => {
     expect(writeCachedImage("fog-cap", DATA_URL)).toBe(true);
     expect(localStorage.length).toBe(1);
-    expect(localStorage.key(0)).toBe("nightpocket.img.v1.fog-cap");
-    expect(localStorage.getItem("nightpocket.img.v1.fog-cap")).toBe(DATA_URL);
+    expect(localStorage.key(0)).toBe("crevice-monster-nights.img.v1.fog-cap");
+    expect(localStorage.getItem("crevice-monster-nights.img.v1.fog-cap")).toBe(DATA_URL);
     expect(readCachedImage("fog-cap")).toBe(DATA_URL);
     expect(readCachedImage("puddle-wisp")).toBeNull();
   });
@@ -480,13 +480,13 @@ describe("image cache: localStorage holds image bytes only", () => {
   });
 
   it("ignores a JSON payload that somehow landed under a cache key", () => {
-    localStorage.setItem("nightpocket.img.v1.fog-cap", '{"error":"payment required"}');
+    localStorage.setItem("crevice-monster-nights.img.v1.fog-cap", '{"error":"payment required"}');
     expect(readCachedImage("fog-cap")).toBeNull();
 
-    localStorage.setItem("nightpocket.img.v1.fog-cap", "data:application/json;base64,e30=");
+    localStorage.setItem("crevice-monster-nights.img.v1.fog-cap", "data:application/json;base64,e30=");
     expect(readCachedImage("fog-cap")).toBeNull();
 
-    localStorage.setItem("nightpocket.img.v1.fog-cap", "data:image/png;base64,AAAA");
+    localStorage.setItem("crevice-monster-nights.img.v1.fog-cap", "data:image/png;base64,AAAA");
     expect(readCachedImage("fog-cap")).toBe("data:image/png;base64,AAAA");
   });
 

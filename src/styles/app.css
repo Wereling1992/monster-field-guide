@@ -1,4 +1,4 @@
-/* Nightpocket — mobile-first survey UI.
+/* Crevice Monster Nights — mobile-first survey UI.
    Palette: cyanotype ink and paper, neon bleeding in from the street.
    Layout: single column + fixed thumb dock on phones; two columns >= 960px. */
 
@@ -221,7 +221,7 @@ polli-connect:focus-visible {
   align-items: center;
   min-height: 44px;
   max-width: 62vw;
-  /* Official theme hook: shift the default amber accent to Nightpocket's cyan. */
+  /* Official theme hook: shift the default amber accent to Crevice Monster Nights' cyan. */
   --polli-hue: 202;
 }
 
@@ -1604,6 +1604,11 @@ polli-connect:focus-visible {
   opacity: 0.9;
 }
 
+.stamp--captured .stamp-inner small {
+  font-size: 5px;
+  letter-spacing: 0.06em;
+}
+
 .stamp--captured .stamp-inner {
   color: var(--lime);
   text-shadow: 0 0 14px rgba(184, 255, 110, 0.55);
@@ -2136,6 +2141,18 @@ polli-connect:focus-visible {
   font-size: 12px;
   text-align: center;
   color: var(--paper-dim);
+}
+
+.win-wordmark {
+  margin: -6px 0 12px;
+  font-family: var(--font-mono);
+  font-size: 8px;
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  text-align: center;
+  text-transform: uppercase;
+  color: var(--cyan-strong);
+  opacity: 0.82;
 }
 
 .win-records {
