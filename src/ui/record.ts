@@ -1,7 +1,7 @@
 /**
  * Cyanotype specimen records: the collectible card shown after a capture,
  * the record shelf under the map, and the plate used in battle. Each card
- * carries the specimen's hard-coded field note as a single passive line.
+ * carries the specimen's hard-coded habitat note as a single passive line.
  */
 import { silhouetteSvg } from "../art/silhouettes";
 import { ELEMENTS, ELEMENT_LABEL, monsterById, type Element } from "../data/monsters";
@@ -72,7 +72,7 @@ export function recordCardHtml(
       </div>
       <h3 class="record-name">${escapeHtml(skin.name)}</h3>
       <p class="record-blurb">“${escapeHtml(skin.blurb)}”</p>
-      <p class="record-fact"><span class="fact-label">Field note</span><span class="fact-text">${escapeHtml(fact)}</span></p>
+      <p class="record-fact"><span class="fact-label">Habitat note</span><span class="fact-text">${escapeHtml(fact)}</span></p>
       <p class="record-meta">FILED TURN ${record.atTurn} · ROUND ${record.atRound} · ${
         skin.textSource === "ai" ? "AI NAME" : "FIELD NAME"
       }</p>
@@ -108,7 +108,7 @@ export class RecordsView {
             (el) => `<span class="ghost-slot ghost-slot--${el}">${elementIcon(el)}</span>`,
           ).join("")}</div>
           <p class="empty-title">No records filed yet</p>
-          <p class="empty-copy">Out-roll a creature in the fringe grass, then win the single capture roll. Its cyanotype record and field note land here.</p>
+          <p class="empty-copy">Out-roll a creature in the fringe grass, then win the single capture roll. Its cyanotype record and habitat note land here.</p>
         </div>`;
 
     this.el.innerHTML = `

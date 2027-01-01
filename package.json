@@ -1,6 +1,6 @@
 {
   "name": "nightpocket",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "description": "Nightpocket — a mobile-first dice-driven urban crevice field survey. A hard-coded rules engine with Pollinations painting only the skins.",
   "type": "module",

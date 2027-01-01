@@ -24,7 +24,7 @@ Nightpocket is a small, mobile-first browser game about a night survey of the ci
 4. **Strike until HP reaches 0.** Each tap rolls your dice pool: 2d6 at the start, plus 1d6 for every specimen already captured, capped at 4d6. The specimen never strikes back.
 5. **One capture roll.** When the specimen's HP hits 0, tap once more to cast the capture: roll a d20 and add the number of specimens already on record. If the total is 15 or more, the specimen is filed. If not, it escapes immediately and cannot be re-rolled in that encounter — keep exploring and you may meet the same specimen again later.
 6. **Win condition.** The survey is complete when the record holds three specimens with three distinct elements. Duplicates are allowed and still count toward your capture bonus and dice pool, but they do not replace a missing element. A finished survey can be restarted with one tap.
-7. **Specimen records.** Each filed card shows the creature's name, a one-line blurb, the tile where it was sighted, the move/round/turn it was filed, and one hard-coded real-world field note about its urban habitat (mosses, lichens, glowing fungi, drain water). The field note is passive: it appears on the card after capture and is never a quiz or a separate lesson page.
+7. **Specimen records.** Each filed card shows the creature's name, a one-line blurb, the tile where it was sighted, the move/round/turn it was filed, and one hard-coded real-world habitat note about its urban habitat (mosses, lichens, glowing fungi, drain water). The habitat note is passive: it appears on the card after capture and is never a quiz or a separate lesson page.
 8. **AI skins are optional.** Without connecting Pollinations, every specimen uses its hand-drawn SVG silhouette, hard-coded name and hard-coded blurb. Connecting lets Pollinations paint a portrait and suggest a name and blurb; invalid suggestions silently fall back to the hard-coded text.
 
 | Survey grid at the start | Specimen encounter on mobile | Survey complete |
@@ -63,7 +63,7 @@ monster-field-guide/
 │   ├── config.ts               # every L1 constant (HP 36, DC 15, dice, 40%, models, cache key)
 │   ├── rng.ts                  # seedrandom wrapper for reproducible runs
 │   ├── engine/                 # hard-coded rules: map, dice, encounter, battle, capture, win, state
-│   ├── data/                   # six specimens + six hard-coded field notes (facts.json)
+│   ├── data/                   # six specimens + six hard-coded habitat notes (facts.json)
 │   ├── art/                    # six bespoke SVG silhouettes; gen.pollinations.ai client + cache
 │   ├── ai/                     # prompts, schema validation, fallback and duplicate-name check
 │   ├── auth/connect.ts         # bridges the official <polli-connect> element's key in memory
@@ -107,4 +107,4 @@ Released under the [MIT License](LICENSE). Copyright (c) 2027 Nightpocket contri
 - **Pollinations** provides the image and text models, the `<polli-connect>` OAuth element and the "Made with Pollinations" badge used here. Pollinations' services are subject to their own terms and availability; this project is not affiliated with or endorsed by them beyond that badge programme.
 - **Pollen** is Pollinations' usage credit that meters model calls. Nightpocket is deliberately frugal with it: nothing runs before connect, nothing runs on page load, each specimen triggers at most one text and one image request per session, valid results are kept so repeated encounters do not generate again, and 402 rate-limit responses pause generation instead of burning retries. The connect element is mounted with `budget="5"`, `expiry="7"`, `models="image,text"` and `permissions="usage"`.
 - **Fonts and assets.** All interface styling is local CSS; no font files are bundled. The badge image in `public/badge-made-with.svg` is vendored from the official Pollinations repository, and the footer loads the canonical copy from the same source.
-- **Entertainment only.** Nightpocket is a toy. Its "field notes" are real, simple natural-history and urban-ecology facts chosen for curiosity, not a field guide for identification or safety decisions.
+- **Entertainment only.** Nightpocket is a toy. Its "habitat notes" are real, simple natural-history and urban-ecology facts chosen for curiosity, not a field guide for identification or safety decisions.

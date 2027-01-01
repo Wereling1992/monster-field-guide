@@ -1,6 +1,6 @@
 # STATUS — Nightpocket (`monster-field-guide`)
 
-- Version: **0.1.0** (`package.json`; git tag `v0.1.0`, local only)
+- Version: **0.1.1** (`package.json`; earlier local tag `v0.1.0`, no tag for 0.1.1 yet)
 - Last update: 2027-01-01
 - Phase: implementation complete locally, **not pushed, not deployed, no APP-SUBMISSION issue** (awaiting Eric approval / Reviewer).
 - App name: **Nightpocket** (English only, zero CJK in shipped files).
@@ -16,7 +16,7 @@
 - Skin orchestration (`src/skin.ts`): zero requests before connect; on-demand only at encounter; one text + one portrait request per specimen; shared cooldown; error/retry state; cache hydration.
 - Art/UI: six bespoke inline SVG cyanotype silhouettes (`src/art/silhouettes.ts`); mobile-first layout (fixed explore dock in thumb zone), desktop 2-column grid with right-side battle drawer, landscape phone layout, `prefers-reduced-motion`, synthesised Web Audio (no assets), keyboard shortcuts, aria-live announcements, 44 px touch targets; `--polli-hue: 202` theme hook so the official connect pill matches the cyan palette.
 - Assets/docs: `index.html` (meta/OG, favicon, badge in footer linking to `https://pollinations.ai/?ref=badge`), `public/favicon.svg`, `public/badge-made-with.svg` (vendored official), `public/og-image.png` (1440×810, real capture of desktop encounter), `docs/screenshot-mobile.png`, `docs/screenshot-encounter.png`, `docs/screenshot-complete.png`; `README.md` (six English sections), MIT `LICENSE`, `.github/workflows/deploy.yml` (checkout → setup-node 22 → `npm ci` → `npm test` → `npm run build` → configure-pages → upload-pages-artifact → deploy-pages).
-- Version/tag: `0.1.0` in `package.json`, local git commit + tag `v0.1.0` (no remote, no push).
+- Version/tag: `0.1.1` in `package.json` (S1 wording fix); local git commit + tag `v0.1.0` from the earlier release (no tag for 0.1.1 yet, no remote, no push).
 
 ## Bugs found & fixed during verification
 

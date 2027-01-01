@@ -331,7 +331,7 @@ export class BattleView {
       if (this.hintEl) {
         this.hintEl.textContent = event.won
           ? "All three elements on record — survey complete."
-          : "Record filed. Its field note is printed below.";
+          : "Record filed. Its habitat note is printed below.";
       }
       if (this.rollEl) this.rollEl.hidden = true;
       const reveal = this.revealEl;
