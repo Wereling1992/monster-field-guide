@@ -1,0 +1,68 @@
+/* Nightpocket design tokens — cyanotype print shop at night, neon bleeding through the shutters. */
+
+:root {
+  color-scheme: dark;
+
+  /* Ink */
+  --ink-0: #02070d;
+  --ink-1: #05111c;
+  --ink-2: #081a2b;
+  --ink-3: #0c2438;
+  --ink-4: #12314a;
+
+  /* Cyanotype paper & blueprint */
+  --paper: #eaf8fd;
+  --paper-soft: #c4e2ee;
+  --paper-dim: #8fb0c0;
+  --blueprint: #0c3a63;
+  --blueprint-deep: #082846;
+  --cyan: #7ee8ff;
+  --cyan-strong: #b9f4ff;
+  --cyan-deep: #1a7ba6;
+
+  /* Neon accents */
+  --magenta: #ff5d9e;
+  --magenta-soft: #ffb1d0;
+  --lime: #b8ff6e;
+
+  /* Elements */
+  --tide: #59e0ff;
+  --tide-rgb: 89, 224, 255;
+  --strata: #ffb454;
+  --strata-rgb: 255, 180, 84;
+  --sporelume: #b8ff6e;
+  --sporelume-rgb: 184, 255, 110;
+
+  /* Lines & surfaces */
+  --line: rgba(165, 228, 255, 0.14);
+  --line-strong: rgba(165, 228, 255, 0.3);
+  --panel: rgba(8, 26, 43, 0.8);
+  --panel-solid: #071a2c;
+
+  /* Type */
+  --font-display: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Palatino, Georgia,
+    "Times New Roman", serif;
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue",
+    Arial, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, "Liberation Mono",
+    monospace;
+
+  /* Shape */
+  --radius-sm: 10px;
+  --radius-md: 16px;
+  --radius-lg: 22px;
+  --radius-pill: 999px;
+
+  /* Depth */
+  --shadow-panel: 0 26px 60px -26px rgba(0, 0, 0, 0.88),
+    inset 0 1px 0 rgba(190, 240, 255, 0.07);
+  --shadow-cyan: 0 0 0 1px rgba(126, 232, 255, 0.25), 0 14px 34px -12px rgba(64, 196, 255, 0.5);
+
+  /* Motion */
+  --ease-out: cubic-bezier(0.2, 0.75, 0.25, 1);
+  --ease-spring: cubic-bezier(0.2, 1.35, 0.3, 1);
+
+  /* Mobile safe area */
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-top: env(safe-area-inset-top, 0px);
+}
