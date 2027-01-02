@@ -1,6 +1,5 @@
-import type { Rng } from "../rng";
-import { randInt } from "../rng";
-import { D20_SIDES, D6_SIDES } from "../config";
+import { D6_SIDES } from "../config";
+import { randInt, type Rng } from "../rng";
 
 /** Roll one fair die with the given number of sides (1..sides). */
 export function rollDie(sides: number, rng: Rng): number {
@@ -9,10 +8,6 @@ export function rollDie(sides: number, rng: Rng): number {
 
 export function rollD6(rng: Rng): number {
   return rollDie(D6_SIDES, rng);
-}
-
-export function rollD20(rng: Rng): number {
-  return rollDie(D20_SIDES, rng);
 }
 
 /** Roll `count` d6 and return each face, in order. */

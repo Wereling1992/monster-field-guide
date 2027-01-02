@@ -1,45 +1,46 @@
-import { ELEMENTS, ELEMENT_LABEL, type Element } from "../data/monsters";
-import { diceCountFor } from "../engine/battle";
-import type { GameState } from "../engine/state";
+/**
+ * Slim status strip: partner HP / level / XP, step counter, journal entry.
+ * All values come from the engine state, never from AI.
+ */
+import { MAX_STEPS } from "../config";
+import { ELEMENT_LABEL } from "../data/monsters";
+import { partnerMaxHp, type GameState } from "../engine/state";
 import { elementIcon } from "./dice";
 
-/** Slim status strip: element slots on record, dice pool, specimens, turn. */
 export class HudView {
   private readonly el: HTMLElement;
-  private filled = new Set<Element>();
-  private initialised = false;
 
   constructor(el: HTMLElement) {
     this.el = el;
   }
 
   render(state: GameState): void {
-    const nowFilled = new Set(state.captured.map((c) => c.element));
-    const newlyFilled = new Set<Element>();
-    if (this.initialised) {
-      for (const el of nowFilled) if (!this.filled.has(el)) newlyFilled.add(el);
-    }
-    this.filled = nowFilled;
-    this.initialised = true;
-
-    const slots = ELEMENTS.map((el) => {
-      const have = nowFilled.has(el);
-      return `<div class="slot slot--${el}${have ? " is-filled" : ""}${newlyFilled.has(el) ? " is-new" : ""}" data-element="${el}">
-        <span class="slot-icon" aria-hidden="true">${elementIcon(el)}</span>
-        <span class="slot-text"><b>${ELEMENT_LABEL[el]}</b><small>${have ? "on record" : "not yet filed"}</small></span>
-        <span class="slot-mark" aria-hidden="true">${have ? `<svg viewBox="0 0 16 16"><path d="M3 8.6 L6.4 12 L13 4.6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>` : ""}</span>
-      </div>`;
-    }).join("");
-
-    const dice = diceCountFor(state.captured.length);
+    const partner = state.partner;
+    const maxHp = partnerMaxHp(partner);
+    const xpInto = state.pendingLevelUps > 0 ? 100 : (partner.xp % 10) * 10;
+    const recorded = state.defeatedIds.length;
     this.el.innerHTML = `
       <div class="hud-inner">
-        <div class="hud-slots" role="group" aria-label="Elements on record: ${nowFilled.size} of 3">${slots}</div>
-        <div class="hud-meters">
-          <div class="meter"><span class="meter-label">DICE POOL</span><span class="meter-value" id="hud-dice">${dice}d6</span></div>
-          <div class="meter"><span class="meter-label">SPECIMENS</span><span class="meter-value" id="hud-specimens">${state.captured.length}</span></div>
-          <div class="meter"><span class="meter-label">TURN</span><span class="meter-value" id="hud-turn">${state.turn}</span></div>
+        <div class="partner-strip">
+          <span class="partner-icon partner-icon--${partner.element}" aria-hidden="true">${elementIcon(partner.element)}</span>
+          <span class="partner-text">
+            <b class="partner-name">${partner.monsterId.replace(/-/g, " ")}</b>
+            <span class="partner-sub">${ELEMENT_LABEL[partner.element]} · LV ${partner.level} · ATK +${partner.attackBonus}</span>
+          </span>
+          <span class="partner-hp">
+            <span class="partner-hp-nums"><b>${partner.hp}</b> / ${maxHp}</span>
+            <span class="partner-hp-bar" role="progressbar" aria-label="Partner HP" aria-valuemin="0" aria-valuemax="${maxHp}" aria-valuenow="${partner.hp}">
+              <i style="width:${(partner.hp / maxHp) * 100}%"></i>
+            </span>
+          </span>
         </div>
-      </div>`;
+        <div class="hud-meters">
+          <div class="meter"><span class="meter-label">STEP</span><span class="meter-value">${state.step} / ${MAX_STEPS}</span></div>
+          <div class="meter"><span class="meter-label">XP</span><span class="meter-value">${partner.xp}</span></div>
+          <div class="meter"><span class="meter-label">JOURNAL</span><span class="meter-value">${recorded} / 6</span></div>
+          <button type="button" class="journal-link" id="journal-link">Field journal</button>
+        </div>
+      </div>
+      <div class="xp-track" aria-hidden="true"><i style="width:${xpInto}%"></i></div>`;
   }
 }

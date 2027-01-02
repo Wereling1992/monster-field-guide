@@ -47,12 +47,6 @@ export function d6Html(value: number, extraClass = ""): string {
   return `<span class="die die--d6 ${extraClass}" data-value="${v}" role="img" aria-label="d6 showing ${v}"><span class="die-face">${pipCells(v)}</span></span>`;
 }
 
-/** A d20 readout (hexagonal badge with the number). */
-export function d20Html(value: number, extraClass = ""): string {
-  const v = Math.min(20, Math.max(1, Math.round(value)));
-  return `<span class="die die--d20 ${extraClass}" data-value="${v}" role="img" aria-label="d20 showing ${v}"><span class="die-face">${v}</span></span>`;
-}
-
 let animToken = 0;
 const activeTokens = new WeakMap<HTMLElement, number>();
 
@@ -63,15 +57,12 @@ const activeTokens = new WeakMap<HTMLElement, number>();
 export function animateDice(
   container: HTMLElement,
   finalValues: readonly number[],
-  kind: "d6" | "d20",
   durationMs = 220,
 ): Promise<void> {
   const token = ++animToken;
   activeTokens.set(container, token);
   const render = (values: readonly number[]): void => {
-    container.innerHTML = values
-      .map((v) => (kind === "d6" ? d6Html(v) : d20Html(v)))
-      .join("");
+    container.innerHTML = values.map((v) => d6Html(v)).join("");
   };
   if (prefersReducedMotion() || durationMs <= 0 || finalValues.length === 0) {
     render(finalValues);
@@ -79,7 +70,7 @@ export function animateDice(
   }
   return new Promise((resolve) => {
     const start = performance.now();
-    render(finalValues.map(() => 1 + Math.floor(Math.random() * (kind === "d6" ? 6 : 20))));
+    render(finalValues.map(() => 1 + Math.floor(Math.random() * 6)));
     const timer = window.setInterval(() => {
       if (activeTokens.get(container) !== token) {
         window.clearInterval(timer);
@@ -92,7 +83,7 @@ export function animateDice(
         resolve();
         return;
       }
-      render(finalValues.map(() => 1 + Math.floor(Math.random() * (kind === "d6" ? 6 : 20))));
+      render(finalValues.map(() => 1 + Math.floor(Math.random() * 6)));
     }, 42);
   });
 }

@@ -1,35 +1,21 @@
 /**
- * Battle sheet: specimen plate, locked stance, HP bar and the single action
- * button that drives the whole exchange (STRIKE -> CAST CAPTURE -> record
- * reveal). All values shown here come from engine events, never from AI.
+ * Battle sheet for the turn-based loop: monster plate, both HP bars and the
+ * Attack action (plus Flee for wild encounters only). Every value shown here
+ * comes from engine events, never from AI.
  */
-import { CAPTURE_DC, MONSTER_HP } from "../config";
-import { ELEMENT_LABEL, monsterById, type MonsterDef } from "../data/monsters";
-import type { CapturedRecord, GameState, StrikeEvent, CaptureEvent } from "../engine/state";
+import { ELEMENT_LABEL, monsterById } from "../data/monsters";
+import type { AttackEvent, GameState } from "../engine/state";
+import { partnerMaxHp } from "../engine/state";
 import type { DisplaySkin } from "../skin";
 import { animateDice, elementIcon, prefersReducedMotion, wait } from "./dice";
-import { escapeHtml, plateHtml, recordCardHtml } from "./record";
+import { escapeHtml, plateHtml } from "./record";
 import type { SfxName } from "./audio";
 
 export interface BattleCallbacks {
-  /** The single primary button was pressed (strike or capture, depending on phase). */
-  onPrimary(): void;
-  /** Player dismissed a successful capture reveal. */
+  onAttack(): void;
+  onFlee(): void;
+  /** Dismiss the victory / knockout result. */
   onContinue(): void;
-  /** Escape animation finished after a failed capture roll. */
-  onSettled(): void;
-}
-
-export interface StrikeDisplayOptions {
-  readonly diceCount: number;
-  readonly capturedCount: number;
-}
-
-export interface CaptureDisplayOptions {
-  readonly monster: MonsterDef;
-  readonly display: DisplaySkin;
-  /** Present on a successful capture. */
-  readonly record: CapturedRecord | null;
 }
 
 export class BattleView {
@@ -38,66 +24,79 @@ export class BattleView {
   private readonly sfx: (name: SfxName) => void;
   private cb: BattleCallbacks | null = null;
   private busy = false;
-  private maxHp = MONSTER_HP;
+  private boss = false;
+  private maxHp = 1;
   private monsterId: string | null = null;
-  private revealRecord: CapturedRecord | null = null;
+  private partnerMax = 1;
 
-  private nameEl: HTMLElement | null = null;
-  private blurbEl: HTMLElement | null = null;
   private roundEl: HTMLElement | null = null;
   private hpNumEl: HTMLElement | null = null;
   private hpBarEl: HTMLElement | null = null;
   private hpFillEl: HTMLElement | null = null;
-  private hpBlockEl: HTMLElement | null = null;
-  private damageEl: HTMLElement | null = null;
-  private artWrapEl: HTMLElement | null = null;
-  private tagEl: HTMLElement | null = null;
-  private stampEl: HTMLElement | null = null;
+  private partnerNumEl: HTMLElement | null = null;
+  private partnerFillEl: HTMLElement | null = null;
+  private partnerBlockEl: HTMLElement | null = null;
   private diceEl: HTMLElement | null = null;
-  private primaryEl: HTMLButtonElement | null = null;
+  private attackEl: HTMLButtonElement | null = null;
+  private fleeEl: HTMLButtonElement | null = null;
   private hintEl: HTMLElement | null = null;
-  private rollEl: HTMLElement | null = null;
-  private revealEl: HTMLElement | null = null;
+  private artWrapEl: HTMLElement | null = null;
+  private fpEl: HTMLElement | null = null;
+  private resultEl: HTMLElement | null = null;
+  private actionsEl: HTMLElement | null = null;
 
   constructor(root: HTMLElement, backdrop: HTMLElement, sfx: (name: SfxName) => void) {
     this.root = root;
     this.backdrop = backdrop;
     this.sfx = sfx;
-    if (this.backdrop) this.backdrop.hidden = true;
   }
 
   get isOpen(): boolean {
     return this.monsterId !== null;
   }
 
-  /** Build the sheet for a fresh encounter and slide it in. */
   open(state: GameState, display: DisplaySkin, callbacks: BattleCallbacks): void {
     const enc = state.encounter;
-    if (!enc) throw new Error("BattleView.open requires an active encounter");
+    if (!enc) throw new Error("BattleView.open requires an encounter");
     const monster = monsterById(enc.monsterId);
     this.cb = callbacks;
     this.busy = false;
+    this.boss = enc.kind === "boss";
     this.monsterId = monster.id;
-    this.revealRecord = null;
     this.maxHp = enc.maxHp;
-    const diceCount = Math.min(4, state.captured.length + 2);
-    const weak = enc.weak;
-    const weakCopy = weak
+    this.partnerMax = partnerMaxHp(state.partner);
+    const weak = enc.weak
       ? `<b class="weak-flag">WEAK POINT <span>×2</span></b>`
       : `<span class="neutral-flag">neutral <span>×1</span></span>`;
+    const partner = state.partner;
 
+    this.root.classList.toggle("is-boss", this.boss);
     this.root.innerHTML = `
-      <div class="battle-sheet" role="dialog" aria-modal="true" aria-labelledby="b-name">
+      <div class="battle-sheet${this.boss ? " battle-sheet--boss" : ""}" role="dialog" aria-modal="true" aria-labelledby="b-name">
         <div class="sheet-grip" aria-hidden="true"><span></span></div>
         <header class="battle-head">
-          <span class="eyebrow"><i class="pulse-dot" aria-hidden="true"></i>SPECIMEN ENCOUNTER</span>
+          <span class="eyebrow"><i class="pulse-dot" aria-hidden="true"></i>${
+            this.boss ? "BOSS ENCOUNTER · THE FINALE" : "WILD ENCOUNTER"
+          }</span>
           <span class="round-label" id="b-round">ROUND 1</span>
         </header>
         <div class="battle-grid">
           <div class="battle-art-wrap" id="b-art">
             ${plateHtml(monster.id, display.image, display.name)}
-            <span class="plate-tag${display.image ? " plate-tag--ai" : ""}" id="b-tag">${display.image ? "AI skin" : "Field plate"}</span>
-            <div class="stamp" id="b-stamp" hidden></div>
+            <span class="plate-tag${display.image ? " plate-tag--ai" : ""}" id="b-tag">${
+              display.image ? "AI skin" : "Field plate"
+            }</span>
+            <div class="battle-hp" id="b-hp">
+              <div class="hp-top">
+                <span class="hp-label">HP</span>
+                <span class="hp-nums"><b id="b-hp-num">${enc.hp}</b><span class="hp-max"> / ${enc.maxHp}</span></span>
+              </div>
+              <div class="hp-bar" id="b-hp-bar" role="progressbar" aria-label="Monster HP" aria-valuemin="0" aria-valuemax="${enc.maxHp}" aria-valuenow="${enc.hp}">
+                <i class="hp-fill" id="b-hp-fill" style="width:${(enc.hp / enc.maxHp) * 100}%"></i>
+                <span class="hp-ticks" aria-hidden="true"></span>
+              </div>
+              <span class="damage-float" id="b-damage" aria-hidden="true"></span>
+            </div>
           </div>
           <div class="battle-info">
             <div class="battle-title-row">
@@ -105,122 +104,114 @@ export class BattleView {
               <span class="el-chip el-chip--${enc.element}" id="b-el">${elementIcon(enc.element)}${ELEMENT_LABEL[enc.element]}</span>
             </div>
             <p class="battle-blurb" id="b-blurb">“${escapeHtml(display.blurb)}”</p>
-            <div class="stance-row${weak ? " is-weak" : ""}">
-              <span class="stance-label">LOCKED STANCE</span>
-              <span class="stance-value"><i class="stance-glyph stance-glyph--${enc.stance}" aria-hidden="true">${elementIcon(enc.stance)}</i><b>${ELEMENT_LABEL[enc.stance]}</b><span class="stance-arrow" aria-hidden="true">→</span>${weakCopy}</span>
+            <div class="stance-row${weak.includes("weak-flag") ? " is-weak" : ""}">
+              <span class="stance-label">PARTNER ELEMENT</span>
+              <span class="stance-value"><i class="stance-glyph stance-glyph--${partner.element}" aria-hidden="true">${elementIcon(partner.element)}</i><b>${ELEMENT_LABEL[partner.element]}</b><span class="stance-arrow" aria-hidden="true">→</span>${weak}</span>
             </div>
-            <div class="hp-block" id="b-hp">
+            <div class="partner-block${this.boss ? " is-boss" : ""}" id="b-partner">
               <div class="hp-top">
-                <span class="hp-label">HP</span>
-                <span class="hp-nums"><b id="b-hp-num">${enc.hp}</b><span class="hp-max"> / ${enc.maxHp}</span></span>
+                <span class="hp-label">${escapeHtml(partner.monsterId.replace(/-/g, " "))} · LV ${partner.level}</span>
+                <span class="hp-nums"><b id="b-partner-num">${partner.hp}</b><span class="hp-max"> / ${this.partnerMax}</span></span>
               </div>
-              <div class="hp-bar" id="b-hp-bar" role="progressbar" aria-label="Specimen HP" aria-valuemin="0" aria-valuemax="${enc.maxHp}" aria-valuenow="${enc.hp}">
-                <i class="hp-fill" id="b-hp-fill" style="width:${(enc.hp / enc.maxHp) * 100}%"></i>
-                <span class="hp-ticks" aria-hidden="true"></span>
+              <div class="hp-bar hp-bar--partner" role="progressbar" aria-label="Partner HP" aria-valuemin="0" aria-valuemax="${this.partnerMax}" aria-valuenow="${partner.hp}">
+                <i class="hp-fill" id="b-partner-fill" style="width:${(partner.hp / this.partnerMax) * 100}%"></i>
               </div>
-              <span class="damage-float" id="b-damage" aria-hidden="true"></span>
             </div>
+            <p class="battle-meta" id="b-fp">ATK +${partner.attackBonus} · ${state.partner.xp} XP${
+              state.flags.adrenalineArmed ? " · <b>×2 NEXT HIT</b>" : ""
+            }</p>
           </div>
         </div>
         <div class="battle-roll" id="b-roll">
           <div class="dice-tray" id="b-dice" aria-live="polite">${Array.from(
-            { length: diceCount },
+            { length: 2 },
             () => `<span class="die die--d6 die--ghost" aria-hidden="true"></span>`,
           ).join("")}</div>
-          <button class="primary-btn" id="b-primary" type="button">
-            <span class="primary-btn__main">STRIKE</span>
-            <span class="primary-btn__sub">roll ${diceCount}d6</span>
-          </button>
-          <p class="battle-hint" id="b-hint">The specimen never strikes back. Roll to wear it down.</p>
+          <div class="battle-actions" id="b-actions">
+            <button class="primary-btn" id="b-attack" type="button">
+              <span class="primary-btn__main">ATTACK</span>
+              <span class="primary-btn__sub">2d6 · the monster answers</span>
+            </button>
+            ${
+              this.boss
+                ? ""
+                : `<button class="ghost-btn" id="b-flee" type="button">
+                    <span class="primary-btn__main">FLEE</span>
+                    <span class="primary-btn__sub">escape · +2 XP</span>
+                  </button>`
+            }
+          </div>
+          <p class="battle-hint" id="b-hint">${
+            this.boss ? "No retreat from the finale. Wear it down." : "Both sides strike each round."
+          }</p>
         </div>
-        <div class="reveal" id="b-reveal" hidden></div>
+        <div class="battle-result" id="b-result" hidden></div>
       </div>`;
 
-    this.nameEl = this.q("#b-name");
-    this.blurbEl = this.q("#b-blurb");
     this.roundEl = this.q("#b-round");
     this.hpNumEl = this.q("#b-hp-num");
     this.hpBarEl = this.q("#b-hp-bar");
     this.hpFillEl = this.q("#b-hp-fill");
-    this.hpBlockEl = this.q("#b-hp");
-    this.damageEl = this.q("#b-damage");
-    this.artWrapEl = this.q("#b-art");
-    this.tagEl = this.q("#b-tag");
-    this.stampEl = this.q("#b-stamp");
+    this.partnerNumEl = this.q("#b-partner-num");
+    this.partnerFillEl = this.q("#b-partner-fill");
+    this.partnerBlockEl = this.q("#b-partner");
     this.diceEl = this.q("#b-dice");
-    this.primaryEl = this.q("#b-primary") as HTMLButtonElement | null;
+    this.attackEl = this.q("#b-attack") as HTMLButtonElement | null;
+    this.fleeEl = this.q("#b-flee") as HTMLButtonElement | null;
     this.hintEl = this.q("#b-hint");
-    this.rollEl = this.q("#b-roll");
-    this.revealEl = this.q("#b-reveal");
+    this.artWrapEl = this.q("#b-art");
+    this.fpEl = this.q("#b-fp");
+    this.resultEl = this.q("#b-result");
+    this.actionsEl = this.q("#b-actions");
 
-    this.primaryEl?.addEventListener("click", () => {
-      if (this.busy || !this.primaryEl || this.primaryEl.disabled) return;
-      this.cb?.onPrimary();
+    this.attackEl?.addEventListener("click", () => {
+      if (this.busy) return;
+      this.cb?.onAttack();
+    });
+    this.fleeEl?.addEventListener("click", () => {
+      if (this.busy) return;
+      this.cb?.onFlee();
     });
 
     this.backdrop.hidden = false;
     this.root.hidden = false;
+    this.root.classList.remove("is-open");
     document.body.classList.add("has-sheet");
-    // Next frame so the entrance transition runs.
     requestAnimationFrame(() => this.root.classList.add("is-open"));
-    if (!prefersReducedMotion()) {
-      window.setTimeout(() => this.primaryEl?.focus({ preventScroll: true }), 60);
-    } else {
-      this.primaryEl?.focus({ preventScroll: true });
-    }
+    window.setTimeout(
+      () => this.attackEl?.focus({ preventScroll: true }),
+      prefersReducedMotion() ? 0 : 60,
+    );
   }
 
   private q<T extends HTMLElement = HTMLElement>(sel: string): T | null {
     return this.root.querySelector<T>(sel);
   }
 
-  private setPrimary(main: string, sub: string, enabled: boolean): void {
-    if (!this.primaryEl) return;
-    this.primaryEl.innerHTML = `<span class="primary-btn__main">${main}</span><span class="primary-btn__sub">${sub}</span>`;
-    this.primaryEl.disabled = !enabled;
-    if (enabled) this.primaryEl.focus({ preventScroll: true });
+  private setActionsDisabled(value: boolean): void {
+    this.busy = value;
+    if (this.attackEl) this.attackEl.disabled = value;
+    if (this.fleeEl) this.fleeEl.disabled = value;
   }
 
-  /** Update name/blurb/art in place when an AI skin resolves mid-encounter. */
-  refreshDisplay(display: DisplaySkin): void {
-    if (!this.monsterId) return;
-    if (this.nameEl) this.nameEl.textContent = display.name;
-    if (this.blurbEl) this.blurbEl.textContent = `“${display.blurb}”`;
-    // If the record reveal is already open, upgrade its card too.
-    if (this.revealRecord && this.revealEl && !this.revealEl.hidden) {
-      const slot = this.revealEl.querySelector<HTMLElement>(".reveal-card-slot");
-      if (slot) slot.innerHTML = recordCardHtml(this.revealRecord, display, { reveal: true });
+  /** Update the partner strip after a level-up or heal happens mid-battle. */
+  syncPartner(state: GameState): void {
+    this.partnerMax = partnerMaxHp(state.partner);
+    if (this.partnerNumEl) this.partnerNumEl.textContent = String(state.partner.hp);
+    if (this.partnerFillEl) {
+      this.partnerFillEl.style.width = `${(state.partner.hp / this.partnerMax) * 100}%`;
     }
-    if (display.image) {
-      const plate = this.artWrapEl?.querySelector<HTMLElement>(".plate");
-      if (!plate) return;
-      let img = plate.querySelector<HTMLImageElement>(".plate-photo");
-      if (!img) {
-        img = document.createElement("img");
-        img.className = "plate-photo is-fading";
-        img.alt = `${display.name} portrait painted by Pollinations`;
-        img.decoding = "async";
-        img.draggable = false;
-        img.addEventListener("load", () => img?.classList.add("is-loaded"), { once: true });
-        img.src = display.image;
-        plate.appendChild(img);
-      } else if (img.getAttribute("src") !== display.image) {
-        img.src = display.image;
-      }
-      if (this.tagEl) {
-        this.tagEl.textContent = "AI skin";
-        this.tagEl.classList.add("plate-tag--ai");
-      }
+    if (this.fpEl) {
+      this.fpEl.innerHTML = `ATK +${state.partner.attackBonus} · ${state.partner.xp} XP${
+        state.flags.adrenalineArmed ? " · <b>×2 NEXT HIT</b>" : ""
+      }`;
     }
   }
 
-  /** Play the strike: dice flicker, damage float, HP drain, button flip. */
-  async playStrike(event: StrikeEvent, opts: StrikeDisplayOptions): Promise<void> {
-    this.busy = true;
-    this.setPrimary("STRIKING", "rolling…", false);
-    if (this.diceEl) await animateDice(this.diceEl, event.dice, "d6", 210);
+  async playAttack(event: AttackEvent): Promise<void> {
+    this.setActionsDisabled(true);
+    if (this.diceEl) await animateDice(this.diceEl, event.dice, 210);
     if (this.roundEl) this.roundEl.textContent = `ROUND ${event.round}`;
-
     if (event.weak) this.sfx("weak");
     this.sfx("hit");
 
@@ -229,31 +220,41 @@ export class BattleView {
       void this.artWrapEl.offsetWidth;
       this.artWrapEl.classList.add("is-hit");
     }
-    this.floatDamage(event);
-    this.animateHp(event.hpBefore, event.hpAfter);
+    this.floatDamage(event.damage, event.weak, event.adrenaline);
+    this.animateMonsterHp(event.hpBefore, event.hpAfter);
+
     if (this.hintEl) {
-      this.hintEl.textContent = event.weak
-        ? `Weak point struck — ${event.raw} × 2 = ${event.damage} damage.`
-        : `Strike landed for ${event.damage} damage.`;
+      const bonus = event.attackBonus > 0 ? ` + ${event.attackBonus} ATK` : "";
+      const adr = event.adrenaline ? " × 2 adrenaline" : "";
+      this.hintEl.textContent = `Struck for ${event.damage}${event.weak ? " (weak point ×2)" : ""}${adr}.${
+        event.counter > 0 ? ` The monster answers for ${event.counter}.` : ""
+      }${bonus}`;
     }
+    if (event.counter > 0) {
+      this.animatePartnerHp(event.partnerHpAfter);
+      this.flashPartner();
+    }
+
+    await wait(prefersReducedMotion() ? 40 : 420);
 
     if (event.defeated) {
       this.artWrapEl?.classList.add("is-broken");
-      await wait(prefersReducedMotion() ? 40 : 380);
-      if (this.hintEl) this.hintEl.textContent = "HP depleted. One capture roll decides it — a miss and it flees.";
-      this.setPrimary("CAST CAPTURE", `d20 + ${opts.capturedCount} vs ${CAPTURE_DC}`, true);
-    } else {
-      await wait(prefersReducedMotion() ? 0 : 260);
-      this.setPrimary("STRIKE", `roll ${opts.diceCount}d6`, true);
+      this.showResult(event);
+      return;
     }
-    this.busy = false;
+    if (event.phaseAfter === "lost") {
+      this.showResult(event);
+      return;
+    }
+    this.setActionsDisabled(false);
   }
 
-  private floatDamage(event: StrikeEvent): void {
-    const el = this.damageEl;
+  private floatDamage(damage: number, weak: boolean, adrenaline: boolean): void {
+    const el = this.q("#b-damage");
     if (!el) return;
-    el.className = `damage-float${event.weak ? " is-weak" : ""}`;
-    el.innerHTML = `-${event.damage}${event.weak ? "<small>×2</small>" : ""}`;
+    el.className = `damage-float${weak ? " is-weak" : ""}`;
+    const tags = `${weak ? "<small>×2</small>" : ""}${adrenaline ? "<small>×2</small>" : ""}`;
+    el.innerHTML = `-${damage}${tags}`;
     if (prefersReducedMotion() || typeof el.animate !== "function") {
       window.setTimeout(() => el.classList.add("is-gone"), 500);
       return;
@@ -269,15 +270,11 @@ export class BattleView {
     );
   }
 
-  private animateHp(from: number, to: number): void {
+  private animateMonsterHp(from: number, to: number): void {
     const fill = this.hpFillEl;
     const num = this.hpNumEl;
     if (fill) fill.style.width = `${(to / this.maxHp) * 100}%`;
     if (this.hpBarEl) this.hpBarEl.setAttribute("aria-valuenow", String(to));
-    if (this.hpBlockEl) {
-      this.hpBlockEl.classList.toggle("is-low", to > 0 && to <= this.maxHp * 0.25);
-      this.hpBlockEl.classList.toggle("is-empty", to === 0);
-    }
     if (!num) return;
     if (prefersReducedMotion()) {
       num.textContent = String(to);
@@ -294,85 +291,75 @@ export class BattleView {
     requestAnimationFrame(step);
   }
 
-  private showStamp(success: boolean): void {
-    const el = this.stampEl;
-    if (!el) return;
-    el.hidden = false;
-    el.className = `stamp ${success ? "stamp--captured" : "stamp--escaped"}`;
-    el.innerHTML = success
-      ? `<span class="stamp-inner"><b>CAPTURED</b><small>CREVICE MONSTER NIGHTS · FILED</small></span>`
-      : `<span class="stamp-inner"><b>ESCAPED</b><small>NO SECOND ROLL</small></span>`;
-    if (!prefersReducedMotion() && typeof el.animate === "function") {
-      el.animate(
-        [
-          { transform: "rotate(-9deg) scale(2.4)", opacity: 0 },
-          { transform: "rotate(-9deg) scale(.92)", opacity: 1, offset: 0.72 },
-          { transform: "rotate(-9deg) scale(1)", opacity: 1 },
-        ],
-        { duration: 280, easing: "cubic-bezier(.2,.8,.2,1)" },
-      );
+  private animatePartnerHp(to: number): void {
+    if (this.partnerNumEl) this.partnerNumEl.textContent = String(to);
+    if (this.partnerFillEl) this.partnerFillEl.style.width = `${(to / this.partnerMax) * 100}%`;
+    if (this.partnerBlockEl) {
+      this.partnerBlockEl.classList.toggle("is-low", to > 0 && to <= this.partnerMax * 0.25);
+      this.partnerBlockEl.classList.toggle("is-empty", to === 0);
     }
   }
 
-  /** Play the capture roll and, on success, reveal the record card. */
-  async playCapture(event: CaptureEvent, opts: CaptureDisplayOptions): Promise<void> {
-    this.busy = true;
-    this.setPrimary("CASTING", "one roll only", false);
-    if (this.diceEl) await animateDice(this.diceEl, [event.die], "d20", 240);
-    const bonusText = event.bonus > 0 ? ` + ${event.bonus}` : "";
-    if (this.roundEl) this.roundEl.textContent = `CAPTURE · d20 ${event.die}${bonusText} = ${event.total}`;
-
-    this.sfx(event.success ? "capture" : "escape");
-    this.showStamp(event.success);
-    this.sfx("stamp");
-
-    if (event.success) {
-      this.artWrapEl?.classList.add("is-captured");
-      if (this.hintEl) {
-        this.hintEl.textContent = event.won
-          ? "All three elements on record — survey complete."
-          : "Record filed. Its habitat note is printed below.";
-      }
-      if (this.rollEl) this.rollEl.hidden = true;
-      const reveal = this.revealEl;
-      this.revealRecord = opts.record;
-      if (reveal && opts.record) {
-        reveal.hidden = false;
-        reveal.innerHTML = `
-          <p class="reveal-kicker"><span>CYANOTYPE RECORD · FILED</span><span class="reveal-roll">d20 ${event.die}${bonusText} = ${event.total} ≥ ${event.dc}</span></p>
-          <div class="reveal-card-slot">${recordCardHtml(opts.record, opts.display, { reveal: true, fresh: true })}</div>
-          <button class="primary-btn primary-btn--continue" id="b-continue" type="button">
-            <span class="primary-btn__main">${event.won ? "Complete the survey" : "File & continue"}</span>
-            <span class="primary-btn__sub">${event.won ? "see your records" : "back to the grid"}</span>
-          </button>`;
-        const btn = reveal.querySelector<HTMLButtonElement>("#b-continue");
-        btn?.addEventListener("click", () => {
-          if (this.busy) return;
-          this.cb?.onContinue();
-        });
-        requestAnimationFrame(() => reveal.classList.add("is-visible"));
-        window.setTimeout(
-          () => btn?.focus({ preventScroll: true }),
-          prefersReducedMotion() ? 0 : 420,
-        );
-        if (!prefersReducedMotion()) {
-          window.setTimeout(() => reveal.scrollIntoView({ block: "nearest", behavior: "smooth" }), 120);
-        }
-      }
-      this.busy = false;
-      return;
-    }
-
-    this.artWrapEl?.classList.add("is-escaped");
-    if (this.hintEl) this.hintEl.textContent = "It slips into the drain. No second roll — it can be met again.";
-    await wait(prefersReducedMotion() ? 250 : 1150);
-    this.busy = false;
-    this.cb?.onSettled();
+  private flashPartner(): void {
+    if (!this.partnerBlockEl || prefersReducedMotion()) return;
+    this.partnerBlockEl.classList.remove("is-hit");
+    void this.partnerBlockEl.offsetWidth;
+    this.partnerBlockEl.classList.add("is-hit");
   }
 
-  /** Tear the sheet down and hand focus back to the page. */
+  private showResult(event: AttackEvent): void {
+    const result = this.resultEl;
+    this.setActionsDisabled(true);
+    if (this.actionsEl) this.actionsEl.hidden = true;
+    if (!result) return;
+    let kicker: string;
+    let title: string;
+    let copy: string;
+    let button: string;
+    if (event.phaseAfter === "won") {
+      kicker = "THE FINALE · CLEARED";
+      title = "The Boss goes down";
+      copy = "The corridor exhales. Every step was worth it.";
+      button = "See the ending";
+      this.sfx("win");
+    } else if (event.phaseAfter === "lost") {
+      kicker = "PARTNER DOWN";
+      title = "The night closes in";
+      copy = "Your partner cannot go on. The crevice keeps its secret tonight.";
+      button = "See the ending";
+      this.sfx("escape");
+    } else {
+      kicker = this.boss ? "BOSS WOUNDED" : "SPECIMEN DEFEATED";
+      title = this.boss ? "Still standing" : "It falls still";
+      copy = `+${event.xpGained} XP${event.healed > 0 ? ` · partner recovers ${event.healed} HP` : ""}.`;
+      button = event.bossStarted ? "Face the Boss" : "Continue";
+      this.sfx("stamp");
+    }
+    result.hidden = false;
+    result.innerHTML = `
+      <p class="reveal-kicker"><span>${kicker}</span><span class="reveal-roll">+${event.xpGained} XP</span></p>
+      <h3 class="battle-result-title">${title}</h3>
+      <p class="battle-result-copy">${escapeHtml(copy)}</p>
+      <button class="primary-btn primary-btn--continue" id="b-continue" type="button">
+        <span class="primary-btn__main">${button}</span>
+        <span class="primary-btn__sub">${
+          event.phaseAfter === "battle" ? "next encounter" : "settle the run"
+        }</span>
+      </button>`;
+    const btn = result.querySelector<HTMLButtonElement>("#b-continue");
+    btn?.addEventListener("click", () => {
+      if (!this.busy) return;
+      this.cb?.onContinue();
+    });
+    result.classList.add("is-visible");
+    window.setTimeout(
+      () => btn?.focus({ preventScroll: true }),
+      prefersReducedMotion() ? 0 : 220,
+    );
+  }
+
   close(): void {
-    this.root.classList.remove("is-open");
+    this.root.classList.remove("is-open", "is-boss");
     this.root.hidden = true;
     this.root.innerHTML = "";
     this.backdrop.hidden = true;
@@ -380,22 +367,21 @@ export class BattleView {
     this.monsterId = null;
     this.cb = null;
     this.busy = false;
-    this.revealRecord = null;
-    this.nameEl = null;
-    this.blurbEl = null;
+    this.boss = false;
     this.roundEl = null;
     this.hpNumEl = null;
     this.hpBarEl = null;
     this.hpFillEl = null;
-    this.hpBlockEl = null;
-    this.damageEl = null;
-    this.artWrapEl = null;
-    this.tagEl = null;
-    this.stampEl = null;
+    this.partnerNumEl = null;
+    this.partnerFillEl = null;
+    this.partnerBlockEl = null;
     this.diceEl = null;
-    this.primaryEl = null;
+    this.attackEl = null;
+    this.fleeEl = null;
     this.hintEl = null;
-    this.rollEl = null;
-    this.revealEl = null;
+    this.artWrapEl = null;
+    this.fpEl = null;
+    this.resultEl = null;
+    this.actionsEl = null;
   }
 }

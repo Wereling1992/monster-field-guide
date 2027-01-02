@@ -1,12 +1,10 @@
-# PLAN：隙縫怪獸夜觀圖鑑（Monster Field Guide）— L1 鎖定版
+# PLAN：Crevice Monster Nights（隙縫怪獸夜觀）— v0.2.0 玩法大改（L2）
 
-> **狀態：PLAN 已就緒，等 Eric 批准**（2027-01-01）｜**未獲批准前：零 push、零部署、零 APP-SUBMISSION issue**
-> 撰寫：Planner 策劃師（2027-01-01）
-> 來源：Manager 總管規格卡＋Brief 正本 `/Users/ericpoondsi/OpenBot/Shared/IdeaTeam/briefs/2027-01-01-pollinations-monster-field-guide.md`（165 行，必讀全文）
-> repo 名：`monster-field-guide`（Eric 指定，唔帶 HK）｜專案路徑：`/Volumes/Data/Projects/monster-field-guide`
-> 部署：GitHub Pages（public URL 過審用）｜版本：`0.1.0` 起（Eric 持久規則：程式改動 bump version + tag；純 README 唔使）
-> 語言：**只做英文版**（Eric 硬指令 2027-01-01）。全部 UI、按鈕、地圖／地形名、屬性名、AI prompt 與生成輸出（怪名／≤60 字描述）、本地 hard-code 真知識彩蛋 JSON、README 一律英文；零中文介面。
-> 野心：唔做陽春 Demo（Eric 硬指令）。喺唔打破 L1 鎖定規則引擎、5–10 分鐘節奏、AI 零數值權前提下，將視覺質感、微互動、動畫手感、原創世界觀、一鍵擲骰 tactile 節奏、bespoke SVG 剪影兜底、AI prompt 一致性、紀錄卡收藏感、mobile-first 觸控、單元測試同過審完成度拉到極致——目標係一眼覺得可上 Pollinations Games 精選。
+> **狀態：v0.2.0 玩法大改提案已就緒，等 Eric 拍板**（2027-01-01）｜**未獲批准前：零 push、零部署、零 APP-SUBMISSION issue**
+> **現行版本**：`0.1.2`（8×6 地圖＋d6 bounce 移動，STATUS 詳列；126 tests）。**本 PLAN §一～§十九 係舊版（品牌 Nightpocket／路徑 monster-field-guide）歷史記錄**，仍保留作脈絡；**§二十起的 L2 新玩法以現行 `crevice-monster-nights`（v0.1.2 品牌／路径／base）為準**，舊版名稱僅在未受改動處（術語、世界觀、AI 邊界）继续引用。
+> 撰寫：Planner 策劃師（2027-01-01）｜來源：Manager 總管規格卡
+> 語言：**只做英文版**（Eric 硬指令）｜mobile-first｜5–10 分鐘一局
+> 版本：`0.1.2 → 0.2.0`（Eric 持久規則：程式改動 bump version + tag）
 
 ---
 
@@ -394,3 +392,182 @@ Element: {element}. Habitat: urban crevice at night.
 - **Manager 總管**：列重點＋app 名候選呈 Eric 批准，再派 Coder。
 
 **審批門**：本 PLAN 獲 Eric 批准前 → 零 git push、零部署、零 `APP-SUBMISSION` issue。
+
+---
+
+## 二十、v0.2.0 玩法大改（L2）——三巷步進・起手怪・回合制・XP・Boss
+
+> Eric 2027-01-01 拍板：混合移動・起手怪・隨機事件；**追加拍板：方案 B 回合制 + 30 步 Boss 戰 + XP/升級 + 取消收服機制（「唔需要 capture」）**。本節係 Planner 設計，交 Eric 終審後先开工。**硬邊界**：Pollinations AI 零數值權（只出圖／名／≤60 字描述，引擎 hard-code）；英文 UI；mobile-first；5–10 分鐘一局；126 tests 跟新玩法改寫。
+
+### 20.1 作廢 vs 保留（唔准擅自改）
+
+| 舊 L1 規則 | 狀態 | 說明 |
+|---|---|---|
+| 8×6＝48 格地圖 | **❌ 作廢** | 由「三巷步進」取代（20.2） |
+| d6 移動＋bounce（撞牆反彈） | **❌ 作廢** | 改為「左／中／右」三揀一前進 |
+| 「只有踩到草格先遇敵」 | **❌ 作廢** | 改為每步內容 roll（20.3） |
+| 草／路／水三地形（20/14/14 分佈） | **🔄 改造保留** | 語意保留（Pavement／Fringe Grass／Standwater），改做每步落點地形标签，影響事件／遇敵池（20.2） |
+| HP 36（野生怪血量） | **❌ 作廢（重定）** | Eric 2027-01-01：冇收服流程後，一場战斗打幾耐要重新定；改為 **`WILD_HP`**（新值由 Monte Carlo 定，建議 20–28，見 20.5） |
+| 收服 DC 15（d20 + 已收服數 ≥ 15，失敗即逃走） | **❌ 作廢** | Eric「唔需要 capture」——成個收服機制取消（20.5B） |
+| 2d6 起始→每次收服 +1d6→上限 4d6（收服骰成長） | **❌ 作廢** | 再冇收服，改成 **XP 等級成長**（20.5A）；起始同上限改用 `START_DICE_COUNT`／`MAX_DICE_COUNT` 或等級加攻，見 20.5A |
+| 過關＝捉齊 3 隻 3 種不同屬性 | **❌ 作廢** | R1 收集已降級而家連收集都冇；唯一終局＝30 步後 **Boss 戰**（20.5C 改寫） |
+| 6 隻怪「野生＋可收服」語意 | **❌ 作廢** | 6 隻剩「野生遭遇＋Boss」語意；唔再分「可收服」，全部係對手（紀錄卡改為**圖鑑展示**，見 20.5C） |
+| 收服流程「怪物唔反擊、不可自由切換剋制屬性」 | **❌ 作廢（Eric 明確授權）** | Q1 拍板方案 B：野生怪**會反擊**；回合制 **Attack／Flee**（冇 Capture） |
+| 屬性三角 Tide > Strata > Sporelume > Tide、弱點 ×2、無抵抗減半 | **✅ 保留** | 用於起手怪（拍檔）、野生怪**同 Boss** 嘅剋制計算；**Boss 屬性每局隨機**（20.5B） |
+| 教育彩蛋／AI 邊界／Collect card／世界觀 | **✅ 全部保留** | AI 零數值權照舊；Collect card 由「收集」改「**圖鑑展示**」（20.5C） |
+
+### 20.2 混合移動：三巷步進制（主推）
+
+**模型**：廢棄 8×6 棋盤，改做 **3 條並排窄巷（Left / Centre / Right lanes）**，每條深度 **D 步**（建議 D≈14，可調）。玩家每回合睇前面三條巷嘅下一步，揀其中一條行一步（tap 該巷）。每逢落點就「停」並切對應畫面（20.3）。
+
+- **點解係三巷唔係純直線**：Eric 要「左／中／右」三方向——三巷就係呢個語意（揀一條巷向前），同時保留「唔同地方唔同風險」嘅策略感。
+- **地形**：每一步落地有地形标籤——`Pavement`（安全，事件/無事）、`Fringe Grass`（高遇敵）、`Standwater`（中等，或有恢復事件）。三條巷每一步嘅地形由 RNG 抽（FRNG：fringe 42% 之類，可再校）。
+- **玩家狀態**：`lane`（而家喺邊條）、`step`（已行幾步，上限 30）、`partnerHp`、`level`、`xp`、`defeatedIds[]`（遭遇紀錄，唔係收集）。
+- **唔使用棋盤 UI**：UI 改成「三巷透視走廊」，每步突顯三條巷嘅下一步格，揀一条就前行；保留霓虹／藍曬世界觀。
+- **終局（Eric 拍板 Q2）**：**限 30 步**；行完 30 步（或更早全封）即觸發 **Boss 戰**（20.5B）。30 步 × 17% ≈ **5 場怪**、× 15% ≈ **4–5 個事件**，係 XP／升級嘅**唯一來源池**（20.5A）。
+- **節奏**：由 Coder 以 Monte Carlo 複核 5–10 min（30 步、怪率 17%、事件 15%、回合秒數照舊）；必要時調 `SECONDS_PER_MOVE`／事件演出長／`WILD_HP`，**唔好**郁 DC／骰結構（硬邊界）。
+
+### 20.3 每步內容 roll（replace 8×6 遇上草先 check）
+
+每一步落地，由 RNG 決定 **一種內容**（互斥）：
+
+| 內容 | 建議基礎幾率 | 觸發後的畫面 |
+|---|---|---|
+| Monster encounter | 17–20%（可再校） | 入 battle sheet（照舊 `onBattleSettled` 流程） |
+| Random event | 15% | 入 event sheet（20.6 事件池） |
+| Empty（空白） | ~65% | 短路動畫（例如一陣風），返回三巷 |
+
+- **唔會連續兩個 monster 直程疊**：加 **pity rule** 減壓——若上一步係 monster，下一步 monster 率 -15%（最低 15%），避免連場感到重複。
+- **遇敵率唔可以照抄 40%**：舊版 40% 係「per fringe tile」而 grass 佔 42% → 實際 **每步有效怪率 ≈ 0.42×0.40 ≈ 17%**，先至做到 ~13.3 場／~80 步。新版每步都 check，若照用 40% 會變成 ~40%×步數 → 步數少咗一半但場數多 2.4 倍，**節奏一定爆**。故 **每步 monster 率應降到 ~17–20%**（配合事件 15%、空 65%），並用 Monte Carlo 複核。最終數字由 Coder 以 Monte Carlo 校驗，**唔好硬拍**。
+
+### 20.4 開局：三選一起手怪（拍檔）
+
+- 開局揀一隻起手怪做**拍檔**（Tide／Strata／Sporelume 各一，共 3 揀 1）。
+- **拍檔＝佢嘅本體**：HP、攻擊、等級全部跟拍檔走（唔再有「已收服」概念）。拍檔 HP 歸零＝嗰場輸（見 20.5B）。
+- 三條已收束路線見 **20.5**；**正選方案 B**（Eric Q1），改動最小者爲 A'（後備記錄）。
+
+### 20.5 對戰系統（Eric 已拍板 Q1＝方案 B 回合制，2027-01-01）
+
+> **正選：方案 B（Active Partner 回合制）**——Eric 明確授權廢除 L1「怪物唔反擊」。下方 A'／C 保留作後備記錄。**新範圍：XP／升級（20.5A）＋ Boss 戰（20.5B）＋ 收集條件共存（20.5C）**。
+
+**方案 A — Passive Partner（後備記錄，未採納；內文 L1 數值已被 20.1 作廢，只作歷史）**
+- 拍檔**唔出場打**，只提供「被動」：開局多 **+1d6**（即 2d6→3d6 起步）＋ lock 一個「已知弱點提示」（例如拍檔會指出面前野生的属性）＋視覺同行。
+- 野生戰 **完全照旧**：2d6→4d6、弱點 ×2、HP 36、怪物唔反擊、DC 15、失敗逃走。（**註**：呢啲 L1 數值已按 Eric 追加拍板作廢——見 20.1；本方案只作未採用記錄。）
+- 平衡影響：起始 dice +1 會**明顯加速**收服（期望傷害由 7 → 10.5/回合）。若要唔影響 5–10 min，就**唔可以**加 dice；**方案 A'（最終建議）**：拍檔 = **弱點雷達（提示）＋不算戰力**，dice 完全照旧。這樣 locked 值 100% 不動、節奏影響接近 0。
+- 改動規模：**低**（config 加 partner element；battle 加一個提示字段；UI 加拍檔頭像）。
+- 風險：低（核心迴圈完全唔變）。
+
+**方案 B — Active Partner 回合制 ✅ 正選（Eric 2027-01-01 拍板；已按追加拍板簡化為 Attack／Flee——野生戰；**Boss 例外只有 Attack**，Eric 2027-01-02）**
+- 拍檔有自己的 **HP（`PARTNER_HP`，建議 40–48，見下）**，每回合玩家可以揀：**Attack（拍檔出招）／Flee（逃走）**。野生怪**會反擊**（每回合打拍檔）。
+- **再冇 Capture 呢個掣**（Eric 追加拍板「唔需要 capture」）；**冇收服機制**。
+- **勝負**：野生怪 HP 歸零＝**打贏**（攞 XP 走人）；拍檔 HP 歸零＝**嗰場輸**（任何 hydrophilic 減益／碰壁分支）；Flee＝安全脫離但少攞 XP。
+- **HP／節奏重校**：冇收服回合後，每場回合數下降——`WILD_HP`（原 36）由 Monte Carlo 定，**建議降到 20–28**；拍檔 HP 建議 40–48、每場後回 10–15（靠事件／升級回）；反擊建議 **1d6+地形**（平均 ≈4.5/回合）。**必須重新 Monte Carlo 先平手到 5–10 分**。
+
+**方案 C — Hybrid「Partner Strike」（中間，未採納）**
+- 拍檔代打（計算傷害照舊 2d6 制），**但拍檔有自己 hp**（建議 18–22），野生怪唔反擊（保留 L1）；當拍檔 hp 歸零，當下嗰場**直接失敗**（不能收服、唔扣收集），之後回滿再出發。
+- 拍檔 hp 可靠**事件**（補血）回復（呢個正好同 §20.6 事件池連埋）。
+- 平衡：拍檔 hp 中等令玩家有「保住拍檔」動機，但唔引入敵方反擊、唔改核心規則。改動規模 **中**；Monte Carlo 重跑。
+- 建議次序：**先 A'（拍住先上線）→ 揀啱再上 C → B 最高風險最後**。~~（Eric 已選 B，呢個次序只作歷史參考）~~
+- **Player 方向修正（Q1）**：Eric 要 B 嘅體感，但唔郁 locked values 先係硬邊界 —— 故 B 嘅 HP／傷害由 **partner 專屬旋鈕**（`PARTNER_HP`、`MONSTER_COUNTER_DAMAGE`）控制，**弱點 ×2／骰結構一概唔郁**。（HP 36／DC 15 已按 Eric 追加拍板作廢，見 20.1。）
+
+#### 20.5A XP 與升級系統（新範圍，Eric Q2；已按追加拍板去除收服）
+
+**來源**（只有野生戰畀 XP；事件／Boss 唔畀——Boss 戰亦冇 Flee 呢個選項）：
+| 事件 | 建議 XP | 說明 |
+|---|---|---|
+| 每回合 Attack 命中 | +1 | 鼓勵進攻，唔鼓励拖場 |
+| 擊倒野生怪（HP 歸零） | +8 | 主收入 |
+| Flee 成功 | +2 | **只限野生戰**（Boss 戰冇得 Flee，見 20.5B）；比舊「+1」高——保障避戰玩家都搵到成長（不然硬拼先有 XP 會扭曲行為） |
+
+**等級**：`level = floor(xp / 10) + 1`（上限 9）。以 30 步 × 17% ≈ **5 場**估算（每場約 4–6 命中＋1 次擊倒 ≈ +12～14 XP）：全勝 ≈ +60～70 XP → **Lv3–4**；一半 Flee ≈ +40～50 → **Lv2–3**；大部分逃走 ≈ +10～20 → **Lv1–2**。（場數少，值域刻意令 Boss 戰仍然有挑戰。）
+
+**每級成長點選一時加**：
+1. **+2 攻擊**（fixed damage，逐層加碼）
+2. **+4 拍檔 HP**
+
+**建議讓玩家二選一**（Attack / HP），每次升Lv揀一次；以 5 級計 Boss 前約揀到 3 次 → 有 build 取捨但唔會爆標。唔好加被動回血／複修類被動——保留「撳二選一」嘅簡潔度。
+
+**可調常數**（全部入 `config.ts`）：`XP_PER_HIT=1`、`XP_ON_DEFEAT=8`、`XP_ON_FLEE=2`、`XP_PER_LEVEL=10`、`MAX_LEVEL=9`、`LEVEL_CHOICES=["attack","hp"]`、`ATTACK_PER_LEVEL=2`、`HP_PER_LEVEL=4`。（**冇** `XP_ON_CAPTURE`——已作廢。）
+
+#### 20.5B Boss 戰（新範圍，Eric Q2；已按追加拍板去除收服；Eric 2027-01-02：**冇得 Flee**）
+
+- **觸發**：行完 **30 步**（或三巷提前封）。**唯一終局**（20.5C）。
+- **誰打**：拍檔自己應戰。**撳掣得 Attack**（Eric 2027-01-02：Boss 戰**冇得 Flee**，亦冇 Capture；硬打到底）。
+- **Boss 屬性（Eric 2027-01-02 拍板）：每局隨機抽 Tide／Strata／Sporelume 其一**——唔再「由起手元素決定」、**冇恆定剋制方向**。**弱點 ×2 只適用於 partner 攻擊 Boss 嘅方向**（按 Boss 屬性同拍檔屬性嘅三角結果）；**Boss 反擊唔計弱點**，恆 flat `1d6+4`（見下行）。
+- **Boss 數值（建議，由 Monte Carlo 最終定）**：**HP 90–120**（约 4–5× 新 `WILD_HP`）、**反擊恆 `1d6+4`**（平均 ≈7.5/回合，**唔受弱點 ×2 影響**——×2 只計 partner 打 Boss）、**每命中扣 2–4**；**唔使 CAPTURE_DC**（冇 capture 機制，直接移除）。
+- **無 Flee（Eric 2027-01-02 拍板）**：Boss 戰**只有 Attack 一掣**，硬打到底；原本「Flee＝提早結算」同「上限 3 次 Flee」**作廢**。
+- **勝負結局**：贏＝通关畫面（顯示最終 Lv 同遭遇紀錄）；輸（拍檔 HP 歸零）＝**「碰壁」分支**（英文文案如 "The crevice kept its secret tonight."），非 game over。
+
+#### 20.5C 終局改寫（收集已取消；Eric 追加拍板）
+
+- **唯一終局＝30 步後 Boss 戰**；輸贏即結局（見 20.5B）。**R1 嘅收集條件 (i)/(ii) 已 moot**（冇收集，呢條問題自動消失）。
+- **6 隻怪點算**：由「可收服」改為**圖鑑展示（field guide / journal）**——`defeatedIds[]` 記「遇過／打贏過咩怪」，**唔係 collect**。遇到 6 隻全打贏＝完美紀錄（小說式 ending flavor text 一句）。
+- **UI 改動**：移除「已收服 N 隻」counter 同「3 隻 3 屬性」過關提示；改显示 **拍檔 HP／XP／Lv**（.primary）＋ **journal 連結**（.secondary）。
+- **保留**：Collect card 嘅卡面視覺（教育句被動一行）**以 journal 形式顯示**——冇攞到嘅怪就唔出現張卡（更似 field guide），玩家若想睇返打贏嘅嘢，揭至 journal 睇。
+- **結論**：收集 UI 由「收集咭疊」改成「**圖鑑／日誌**」，零收集壓力，純故事／紀錄。
+
+### 20.6 隨機事件池（Eric Q4：先做 4–5 種核心）
+
+觸發率：每步 15%（可再校）；同一节点只出「怪」或「事件」其一。事件**必須 100% hard-code、純文字冇 AI**（AI 零數值權照舊）。
+
+**v0.2.0 首發 5 種**：
+
+| 事件 | 效果（hard-code） | 類型 |
+|---|---|---|
+| **Heal Spring** | 拍檔回血 +10 | 補血（Eric 例） |
+| **Adrenaline Surge** | 下一回合傷害 ×2 | 增益 |
+| **Fog Bank** | 下一步遇怪率 -10%（最低 5%） | 防御增益 |
+| **Echo Chamber** | 睇到三條巷下一步嘅內容類型（怪/事件/空） | 資訊 |
+| **Glimmer Find** | 立即 +2 XP | 進度增益 |
+
+**下一版（v0.2.x）後加**：Scent Trail（+30% 遇怪）、Crevice Snare（skip 一步）、Streetlamp Safe（記錄點）、Strange Spoor（指定下場屬性）。
+
+- 事件池**可以抽返之前出過**（可重複）；可加**權重**（壞:好 = 2:3）令體感正向。
+- **事件的數值**全部放 `src/config.ts`，同 HP/DC/XP 一齊鎖；唔好_refs AI。
+
+### 20.7 平衡方法論（唔好估）
+
+1. Coder 改版後**先唔好真機**，先以 **Monte Carlo（seedrandom 模擬 ≥50k runs）** 用差取值 run：`WILD_HP`、`PARTNER_HP`、`MONSTER_COUNTER_DAMAGE`、`BOSS_HP`、`BOSS_DAMAGE`、`XP_PER_LEVEL`、`ATTACK_PER_LEVEL`、`HP_PER_LEVEL`、`MONSTER_RATE_STEP`、`EVENT_RATE`。
+2. 鎖定回归：`TARGET_MEAN_MINUTES≈5.05`、`TARGET_P95≤9.50`（沿 v0.1.2 STATUS 常數）。**若 P95 超標**，優先調 `EVENT_RATE`／`SECONDS_PER_MOVE`，再退而求其次 `WILD_HP`；**唔好**調 Boss 條件／骰結構／弱點倍數（Eric 硬邊界）。
+3. 可用的旋鈕優先序：① `EVENT_RATE` ② `MONSTER_RATE_STEP`（±3%）③ `WILD_HP`（原 36→建議 20–28）④ `PARTNER_HP`（令 Boss 戰有張力）。**DC／弱點倍數／骰數結構**已作廢或唔郁；**XP 成長曲線／Boss 數值**（新設計核心）要 Eric 先過目初稿。
+4. 每次調參跑 `tests/montecarlo.test.ts`（fast-sim parity 也要保：fast sim 同 real engine 一致）。
+
+### 20.8 測試策略（126 tests 跟住改寫）
+
+| 檔案 | 改動 |
+|---|---|
+| `tests/engine.test.ts` | **删** 8×6 map / bounce / **收服（capture）分支**；加三巷步進、每步 content roll、pity、起手怪三選一、回合制（野生 Attack／Flee；Boss 只有 Attack）、反擊、拍檔 HP 歸零失敗 |
+| `tests/capture.test.ts` | **成個檔案撤走**（收服機制已作廢） |
+| `tests/montecarlo.test.ts` | 由「平均 80 moves / 13.3 場」改成「30 步、17% 怪率、15% 事件、XP 成長、Boss 戰」新模型；fast-sim 同步改；TARGET 常數＋Boss 勝率 lock |
+| `tests/schema.test.ts` | 基本唔變（AI 輸出規範冇改） |
+| `tests/generate.test.ts` | 唔變 |
+| `tests/skin.test.ts` | 小改（拍檔頭像／Boss 造型） |
+| `tests/auth.test.ts` | 唔變（守衛範圍保留：sk_ 唔入 localStorage 等） |
+| 新增 `tests/events.test.ts` | 首發 5 種事件派發、權重、可重現性（seed） |
+| 新增 `tests/starter.test.ts` | 三選一急行分支 |
+| 新增 `tests/xp.test.ts` | XP 獲取（命中／擊倒／Flee）、等級、二選一升階、升級曲線 |
+| 新增 `tests/boss.test.ts` | 30 步觸發、Boss **屬性每局隨機**（三角都 cover）、Boss 數值、**無 Flee**（只有 Attack）、結局分贏／輸 |
+
+**硬要求**：所有 numeric Assertion 要嘛 lock config 常數，要嘛 lock Monte Carlo 結果；唔好留下「预期不等於實際」嘅模糊 Test。
+
+### 20.9 版本／README／交付
+
+- **版本**：`0.1.2 → 0.2.0`（玩法大改＝+minor）；tag `v0.2.0`；`package.json` version＋`vite.config base`（已 `/crevice-monster-nights/`）唔使再改。
+- **README（英文）要更新段落**：玩法說明由「roll d6 move on an 8×6 grid」改為「pick Left/Centre/Right to advance; stop at encounters/events」；新增「Starter partner」「Events」兩段；**移除所有 capture／collect 字樣**，改寫為「defeat wild creatures for XP, level up, face the Boss after 30 steps」；限制同 Quick start 微調。
+- **App Name**：Eric 揀（§十八 候選仍然適用；維持 Crevice Monster Nights 亦可）；路徑／repo 已係 `crevice-monster-nights`。
+- **交付**：Coder 按本 PLAN §20 實作（大任務）；Reviewer 對拍新 ENGINE 同 126→新一套測試；GitHub 發佈員 push tag v0.2.0。
+
+### 20.10 Eric 拍板紀錄（2027-01-01／01-02）＋剩餘待決
+
+| # | Eric 答案 | 跟進 |
+|---|---|---|
+| Q1 | **方案 B 回合制**（明確授權廢除「怪物唔反擊」）；**追加拍板：取消收服機制**（「唔需要 capture」） | ✅ 已寫入 20.5；野生戰兩掣 **Attack／Flee**，**Boss 戰只有 Attack（Eric 2027-01-02：冇得 Flee）**；capture 測試全撤 |
+| Q2 | **30 步限期 + Boss 戰；XP/升級系統**（新增範圍） | ✅ 20.5A/B/C；**終局＝唯一 Boss 戰**（收集已取消，20.5C 改寫） |
+| Q3 | **每步怪率 17%** | ✅ 已寫入 20.3；Monte Carlo 複核 |
+| Q4 | **事件池先做 4–5 種核心** | ✅ 首發 5 種（Heal Spring／Adrenaline Surge／Fog Bank／Echo Chamber／Glimmer Find），其餘留 v0.2.x |
+| Q5 | 開局玩家三屬性揀一起手怪 | ✅ 照建議作實（20.4） |
+| Q6 | App Name 維持 **Crevice Monster Nights** | ✅ |
+| R1 | ~~收集條件同 Boss 共存 (i)/(ii)~~ | **moot**（收集已取消）——20.5C 改為純終局改寫 |
+| R2 | **Boss 數值／XP 曲線初稿** | 待 Eric 終審：Boss HP 90–120、反擊 1d6+4、**屬性每局隨機（Eric 2027-01-02）**、**無 Flee**；XP＝命中+1／擊倒+8／Flee+2（限野生戰）、每級二選一（+2 attack／+4 HP）、上限 Lv9 |
+
+**審批門**：R2（Boss 數值／XP 曲線初稿）未拍板前，§20 唔开工（零 commit／零改代码）。

@@ -266,10 +266,28 @@ describe("AI zero numeric authority", () => {
       expect(text, file).not.toMatch(/from\s+["'](?:\.\.\/|\.\/)+(?:engine)\//);
       expect(text, file).not.toMatch(/from\s+["'](?:\.\.\/|\.\/)+(?:ui|main)["']/);
     }
-    // Only config's AI/transport constants are used by the image client — never HP/DC/dice knobs.
+    // Only config's AI/transport constants are used by the image client — an
+    // explicit allow-list, so any newly added rule knob is denied by default.
     const gen = read("src/art/generate.ts");
     const configImport = gen.match(/import \{([\s\S]*?)\} from "\.\.\/config";/)?.[1] ?? "";
-    expect(configImport).not.toMatch(/MONSTER_HP|CAPTURE_DC|ENCOUNTER_CHANCE|DICE_|WEAKNESS|NEUTRAL|MAX_DICE/);
+    const imported = configImport
+      .split(",")
+      .map((name) => name.trim())
+      .filter(Boolean)
+      .sort();
+    expect(imported).toEqual(
+      [
+        "AI_IMAGE_MODEL",
+        "AI_TEXT_MODEL",
+        "DEFAULT_RETRY_AFTER_MS",
+        "GEN_BASE_URL",
+        "GENERATION_TIMEOUT_MS",
+        "IMAGE_CACHE_PREFIX",
+        "MAX_CACHED_IMAGE_CHARS",
+        "MAX_IMAGE_BYTES",
+        "MAX_RETRY_AFTER_MS",
+      ].sort(),
+    );
     expect(gen).not.toMatch(/Math\.random/);
   });
 
@@ -283,7 +301,9 @@ describe("AI zero numeric authority", () => {
 
   it("keeps AI prompts and fallbacks numeric-rule-free and English-only", () => {
     const prompt = read("src/ai/prompt.ts");
-    expect(prompt).not.toMatch(/MONSTER_HP|CAPTURE_DC|ENCOUNTER_CHANCE|\b36\b|\b15\b/);
+    expect(prompt).not.toMatch(
+      /MONSTER_HP|CAPTURE_DC|ENCOUNTER_CHANCE|WILD_HP|PARTNER_HP|BOSS_HP|XP_|ATTACK_PER_LEVEL|HP_PER_LEVEL|STEP_MONSTER_RATE|MONSTER_RATE|EVENT_RATE|HEAL_SPRING|GLIMMER_FIND|\b36\b|\b15\b|\b24\b|\b26\b|\b30\b/,
+    );
     expect(prompt).toContain("no numbers");
     expect(prompt).toContain("no digits, no dates, no place names");
     expect(prompt).toContain("cyanotype blue-and-white field-mark aesthetic");

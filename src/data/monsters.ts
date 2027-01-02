@@ -1,8 +1,8 @@
 /**
  * The six hard-coded specimens: three elements, two creatures each.
  * Names, blurbs and facts here are the offline fallback skin; AI may only
- * REPLACE the visible name/blurb/image for a captured specimen — never its
- * element, HP, weakness or anything the rules engine reads.
+ * REPLACE the visible name/blurb/image for a specimen — never its element,
+ * HP, weakness or anything the rules engine reads.
  */
 
 export const ELEMENTS = ["tide", "strata", "sporelume"] as const;
@@ -101,4 +101,32 @@ export function monsterById(id: string): MonsterDef {
 
 export function monstersOfElement(element: Element): MonsterDef[] {
   return MONSTERS.filter((m) => m.element === element);
+}
+
+/** The three partner choices offered at the start of a run (one per element). */
+export interface StarterDef {
+  readonly element: Element;
+  readonly monsterId: string;
+}
+
+export const STARTERS: readonly StarterDef[] = [
+  { element: "tide", monsterId: "puddle-wisp" },
+  { element: "strata", monsterId: "crevice-mite" },
+  { element: "sporelume", monsterId: "moss-moth" },
+];
+
+export function starterById(monsterId: string): StarterDef {
+  const starter = STARTERS.find((s) => s.monsterId === monsterId);
+  if (!starter) throw new Error(`Unknown starter: ${monsterId}`);
+  return starter;
+}
+
+/**
+ * The Boss for a drawn element: the last creature of that element. The engine
+ * draws the element uniformly per run with its seeded RNG and computes the
+ * weakness from the normal wheel (either side may hold it).
+ */
+export function bossForElement(element: Element): MonsterDef {
+  const options = monstersOfElement(element);
+  return options[options.length - 1];
 }

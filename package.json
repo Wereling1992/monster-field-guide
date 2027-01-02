@@ -1,8 +1,8 @@
 {
   "name": "crevice-monster-nights",
-  "version": "0.1.2",
+  "version": "0.2.0",
   "private": true,
-  "description": "Crevice Monster Nights — a mobile-first dice-driven urban crevice field survey. A hard-coded rules engine with Pollinations painting only the skins.",
+  "description": "Crevice Monster Nights — a mobile-first three-lane urban crevice field survey: turn-based battles, XP, events and a Boss at step thirty. A hard-coded rules engine with Pollinations painting only the skins.",
   "type": "module",
   "scripts": {
     "dev": "vite",

@@ -10,7 +10,6 @@ export type SfxName =
   | "hit"
   | "weak"
   | "encounter"
-  | "capture"
   | "escape"
   | "stamp"
   | "win";
@@ -93,11 +92,6 @@ export class SoundKit {
       case "encounter":
         this.tone(262, 0.12, { type: "sine", gain: 0.05, slideTo: 392 });
         this.tone(392, 0.16, { type: "sine", gain: 0.045, at: 0.1, slideTo: 523 });
-        break;
-      case "capture":
-        this.tone(523, 0.16, { type: "sine", gain: 0.06, at: 0 });
-        this.tone(659, 0.16, { type: "sine", gain: 0.055, at: 0.08 });
-        this.tone(784, 0.28, { type: "sine", gain: 0.055, at: 0.16 });
         break;
       case "escape":
         this.tone(340, 0.26, { type: "triangle", gain: 0.06, slideTo: 140 });

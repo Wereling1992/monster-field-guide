@@ -1,9 +1,50 @@
 # STATUS — Crevice Monster Nights
 
-- Version: **0.1.2** (`package.json`; earlier local tag `v0.1.0`, no tag for 0.1.1 or 0.1.2 yet)
-- Last update: 2027-01-01
-- Phase: implementation complete locally, **not pushed, not deployed, no APP-SUBMISSION issue** (awaiting Eric approval / Reviewer).
+- Version: **0.2.0** (`package.json` + `package-lock.json`, `manifest` n/a; tag `v0.2.0` not yet created)
+- Last update: 2027-01-02
+- Phase: v0.2.0 (PLAN §20) implemented locally; round 1 FAIL fixed; Manager fix orders applied (Boss element random per run, Boss HP 90, README/STATUS refreshed); awaiting Reviewer round 3; **not pushed, not deployed, no APP-SUBMISSION issue**.
 - App name: **Crevice Monster Nights** (English only, zero CJK in shipped files).
+
+## v0.2.0 — three lanes · starter partner · turn-based battles · XP · events · Boss (2027-01-02)
+
+### What changed
+
+- **Engine (rewritten):** `src/engine/trail.ts` (3 lanes × 30 steps, terrain + pre-rolled content uniforms, per-terrain rates, pity, Fog Bank), `src/engine/events.ts` (terrain-weighted event pick), `src/engine/battle.ts` (2d6 strike, weakness ×2 / neutral ×1, Adrenaline ×2, counter 1d6 + bonus, XP curve), `src/engine/state.ts` (full state machine: `newGame`, `newGameWithRng`, `lanePreviews`, `advance`, `attack`, `flee`, `chooseLevelUp`, Boss trigger, `defeatedIds` journal, phase guards). Removed `map.ts`, `encounter.ts`, `capture.ts`, `win.ts` and `src/ui/map.ts`; `dice.ts` trimmed to d6 helpers.
+- **Locked numbers (`src/config.ts`):** `MAX_STEPS 30`, terrain 0.28/0.42/0.30, monster rates 0.14/0.19/0.17 (weighted 0.17), event rates 0.14/0.12/0.20 (mean ≈0.15), pity drop 0.15 → floor 0.15, Fog Bank −0.10 → floor 0.05; `PARTNER_HP 26`, `WILD_HP 24`, `BOSS_HP 90`, wild counter 1d6+1, Boss counter 1d6+4, win heal 8; `XP_PER_HIT 1`, `XP_ON_DEFEAT 8`, `XP_ON_FLEE 2`, `GLIMMER_FIND_XP 2`, `XP_PER_LEVEL 10`, `MAX_LEVEL 9`, `ATTACK_PER_LEVEL 2`, `HP_PER_LEVEL 4`; events `HEAL_SPRING_HEAL 10`, `ADRENALINE_MULTIPLIER 2`; timing `SECONDS_PER_MOVE 7.15` (was 1.48), `SECONDS_PER_EVENT 5.0` added, others unchanged.
+- **Data:** `src/data/monsters.ts` gains `STARTERS`, `starterById`, `bossForElement` (Boss = the last creature of the drawn element); new `src/data/events.ts` with the five hard-coded events (Heal Spring, Adrenaline Surge, Fog Bank, Echo Chamber, Glimmer Find).
+- **UI:** new `src/ui/lanes.ts` (three lane cards + Echo reveal), `src/ui/event.ts` (event sheet + level-up +2 ATK / +4 HP), rewritten `src/ui/battle.ts` (turn-based, dual HP bars, Attack + Flee for wild, **Attack only for the Boss** — no Flee button), `src/ui/hud.ts` (partner HP/level/XP/ATK, steps, journal count, journal link), `src/ui/record.ts` (journal cards + `JournalView`), `src/main.ts` (starter selection, lane flow, level-up/event/battle orchestration, ending overlay for win and bump-wall), `src/styles/app.css` (new lane/partner/event/journal/starter/end-record styles appended).
+- **Boss rule (Eric 2027-01-02):** Boss cannot be fled — `flee()` throws on a Boss encounter; `BOSS_MAX_FLEES` and its test/PLAN wording are obsolete. `EndReason` is `"boss-defeated" | "partner-ko"`.
+- **Boss element (Eric 2027-01-02 ruling: random per run):** `newGameWithRng` draws one uniform from the seeded RNG after the corridor (`randInt(rng, 3)`) and stores it as `GameState.bossElement`; the Boss is `bossForElement(bossElement)` and is independent of the starter. Weakness follows the normal wheel: `weak = beats(partner.element, boss.element)` — the partner's strike is ×2 only when its element beats the Boss's and ×1 otherwise. `tests/helpers/fastSim.ts` makes the same single draw in the same position, so parity holds. `boss.test.ts` / `starter.test.ts` / `montecarlo.test.ts` now assert random element + wheel-resolved weakness across the full 3×3 matrix.
+- **Tuning:** `WILD_HP` a 20–28 sweep showed the pacing is dominated by the timing model, so per §20.7 only the timing knob was moved: `SECONDS_PER_MOVE` 1.48 → 7.15 plus a 5 s per-event beat. After the random-Boss ruling, Eric approved **`BOSS_HP` 100 → 90** (of the 90–120 band) so the clear rate recovers from 29.5% to 37.1%; no dice structure, weakness multiplier or rate was changed.
+- **Bug fix (found while capturing v0.2.0 screenshots in headless Chrome):** `openBattle()` called `setInteractive(true)`, which set `main.ts`'s `busy` flag right before the sheet opened; `onAttack()` starts with `if (busy) return`, so the first (and every subsequent) ATTACK tap on a newly opened wild or Boss battle was swallowed and the real browser game soft-locked in battle. Fixed by clearing the lane-step busy flag when the battle sheet takes over (`setInteractive(false)` in `openBattle`); regression test added in `tests/ui-smoke.test.ts` (seed `shot-0`, step into the wild encounter, tap ATTACK, battle hint updates). Full runs now complete through the real UI (30 steps, Boss, ending) with zero console errors.
+- **Screenshots / OG image (v0.2.0, re-shot 2027-01-02 with Eric's approval):** `docs/screenshot-mobile.png` (three-lane corridor + partner HUD, 780×1688, seed `shot-0`, Tide starter), `docs/screenshot-encounter.png` (wild Kerb Golem sheet with Attack/Flee and WEAK POINT ×2, 780×1688, seed `shot-8`), new `docs/screenshot-event.png` (Fog Bank event sheet, 780×1688, seed `shot-0`), `docs/screenshot-complete.png` (winning ending overlay, 780×1688, seed `shot-8`), and `public/og-image.png` (desktop 1440×810 Boss encounter, seed `shot-8`) — all real headless Chrome gameplay against `vite preview` of `dist/`, no 8×6 grid left; README table/alt text/architecture comment updated and the pending note removed.
+- **Hygiene sweep:** removed the last capture-era leftovers — `"capture"` sfx, `d20Html` and the `"d20"` branch of `animateDice` (now d6-only), and the dead `.is-captured` / `.stamp*` / `.is-escaped` / `.die--d20` CSS blocks and `art-escape` keyframes.
+- **Metadata/docs:** `package.json` / `package-lock.json` 0.1.2 → 0.2.0 (+ description updated); `index.html` English meta/footer + `v0.2.0`; `README.md` rewritten for v0.2.0 (three lanes, starter partner, events, journal, Boss, no capture/collect wording); screenshots + og-image re-shot against v0.2.0 (see the Screenshots / OG image entry above); `STATUS.md` (this section). `PLAN.md` untouched by Coder; `REVIEW.md` is Reviewer's.
+
+### Tests (PLAN §20.8, full scope)
+
+- Rewrote `tests/engine.test.ts` (corridor, content roll, pity, starters, turn-based wild battle, win/lose, level curve) and `tests/montecarlo.test.ts` (50k pacing, fast-sim parity on 60 seeds, deterministic re-runs); rewrote `tests/helpers/fastSim.ts` to mirror the new engine; added `tests/helpers/fixtures.ts`.
+- New: `tests/xp.test.ts` (12), `tests/boss.test.ts` (15 — trigger, random Boss element reproducible by seed, full starter × Boss-element matrix, wheel-resolved weakness 3 weak / 6 neutral, no Flee, Boss numbers), `tests/events.test.ts` (14), `tests/starter.test.ts` (8), `tests/ui-smoke.test.ts` (8 — sheets render Attack/Flee for wild, no Flee for Boss, event sheets, HUD, lanes, journal, boot smoke, and the real-flow first-ATTACK regression after stepping into an encounter).
+- `tests/capture.test.ts` was already removed with the capture mechanic; `schema`/`generate`/`skin` keep passing untouched.
+- `tests/auth.test.ts`: image-client config import is now an explicit allow-list; AI prompt deny-list extended to the new rule knobs (`WILD_HP`, `PARTNER_HP`, `BOSS_HP`, `XP_*`, `ATTACK_PER_LEVEL`, `HP_PER_LEVEL`, `*_RATE`, event values).
+
+### Verification evidence (v0.2.0)
+
+- `npx tsc --noEmit`: clean (exit 0).
+- `npm test`: **11 files / 182 tests passed** — engine 27, xp 12, boss 15, events 14, starter 8, montecarlo 14, ui-smoke 8 (incl. the first-ATTACK-after-encounter regression), auth 23, generate 26, schema 17, skin 18.
+- `npm run build`: green; `dist/assets/index-*.js` 87.57 kB (gzip 26.51 kB), CSS 53.74 kB (gzip 11.86 kB); `dist/og-image.png` present (1440×810 v0.2.0 Boss desktop capture).
+- Monte Carlo 50k runs (`tests/montecarlo.test.ts`, prefix `np-mc`, random Boss element, Boss HP 90): mean **5.0468 min** (target 5.05 ± 0.1), p50 5.089, p75 5.298, p90 5.484, p95 **5.6017 min** (≤ 9.50); avg steps 29.69, wild battles 4.90, rounds 14.61, events 4.42, level 5.80, XP 52.4, clicks 60.5; Boss reached 98.5%, cleared **37.1%** (up from 29.5% at Boss HP 100; only 1/3 of partners hold the ×2 weak point against a random Boss); guard hits 0.
+- Fast-sim parity: 60 seeds match the real state machine on outcome, end reason, steps, battles, rounds, events, XP, level, attack bonus, journal count and clicks.
+- Knob sensitivity probe (20k runs each, not locked in tests): with the random Boss, Boss HP 80/90/100/110/120 → win 0.477/0.376/0.298/0.256/0.217 (mean 5.04–5.06, P95 5.59–5.61 throughout); partner HP 26/32/36 → win 0.298/0.437/0.541. Eric picked Boss HP 90.
+
+### Not done / open
+
+- No real-device/Safari visual check of the new lane/partner/event/journal UI (jsdom smoke tests + headless Chrome captures only; the v0.2.0 screenshots were taken in headless Chrome); `.battle-actions:has(.ghost-btn)` degrades to a single column on older browsers.
+- Live Pollinations generation still not exercised end-to-end with a real connected key (unchanged from v0.1.2; covered by injected-fetch tests + offline path).
+- No commit, push, tag or deployment; zero version tag `v0.2.0` created.
+
+## v0.1.2 — earlier release (historical)
+
 
 ## Done
 
